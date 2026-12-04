@@ -313,6 +313,10 @@ declares" — Forge reads `package.json` scripts, and recognizes Cargo, Go and P
 projects. A command it cannot discover is skipped rather than guessed, because a command
 Forge invented fails for reasons that teach nobody anything.
 
+`limits.maxCostUsd` is a spend cap in US dollars, checked against the cost already recorded
+for the run rather than an estimate; once reached, the current stage aborts. `0` (the default)
+means no cap. `--max-cost` overrides it for a single run.
+
 Review defaults to a different model from implementation on purpose: a reviewer sharing
 the implementer's model shares its blind spots.
 
