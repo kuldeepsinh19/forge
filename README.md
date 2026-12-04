@@ -248,6 +248,29 @@ local. Authentication uses `GITHUB_TOKEN`, falling back to `gh auth token`. If t
 no token, or the remote is not GitHub, the run warns and keeps the commit rather than
 failing.
 
+## Command reference
+
+```
+forge run <task>            Investigate, implement, validate and review a task
+forge init                  Write a starter forge.config.json
+forge inspect               Show what Forge detects about this repository
+```
+
+Options for `run`:
+
+| Option | What it does |
+|---|---|
+| `--repo <path>` | Repository to work in (default: current directory) |
+| `--dry-run` | Investigate only; write nothing |
+| `--task-file <path>` | Read the task from a file instead of the argument |
+| `--issue <number>` | Take the task from a GitHub issue on the origin repository |
+| `--pr` / `--no-pr` | Open a pull request after approval, or never open one (overrides the config) |
+| `--max-cost <usd>` | Abort once recorded spend reaches this amount |
+| `--run-dir <path>` | Where to write telemetry (default `.forge/runs/<timestamp>`) |
+| `--no-telemetry` | Do not write a run directory |
+| `--json` | Machine-readable JSON on stdout |
+| `--quiet` | Suppress progress output |
+
 ## Configuration
 
 `forge init` writes a starter `forge.config.json`. Everything is optional; defaults apply
