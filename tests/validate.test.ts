@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ValidationResult } from "../src/core/types.js";
-import { allPassed, formatValidation } from "../src/validate/runner.js";
+import type { DiscoveredCommands, ValidationResult } from "../src/core/types.js";
+import { allPassed, formatValidation, runValidation } from "../src/validate/runner.js";
 
 /**
  * Validation is the one place where "did it pass" must come from an exit code and never
@@ -18,6 +18,8 @@ function result(kind: ValidationResult["kind"], exitCode: number): ValidationRes
   };
 }
 
+const NONE: DiscoveredCommands = { test: null, lint: null, typecheck: null, build: null };
+
 describe("allPassed and formatValidation", () => {
   it("treats an empty run as passed and says nothing was discovered", () => {
     expect(allPassed([])).toBe(true);
@@ -28,5 +30,20 @@ describe("allPassed and formatValidation", () => {
     const results = [result("typecheck", 0), result("test", 3)];
     expect(allPassed(results)).toBe(false);
     expect(formatValidation(results)).toBe("typecheck: pass  test: FAIL(3)");
+  });
+});
+
+describe("runValidation ordering", () => {
+  it("runs discovered commands cheapest-first and takes the verdict from the exit code", () => {
+    const commands: DiscoveredCommands = {
+      ...NONE,
+      test: 'node -e "process.exit(3)"',
+      typecheck: 'node -e "process.exit(0)"',
+    };
+    const results = runValidation({ root: process.cwd(), commands });
+    expect(results.map((r) => [r.kind, r.exitCode, r.passed])).toEqual([
+      ["typecheck", 0, true],
+      ["test", 3, false],
+    ]);
   });
 });
