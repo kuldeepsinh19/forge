@@ -47,3 +47,17 @@ describe("runValidation ordering", () => {
     ]);
   });
 });
+
+describe("runValidation discovery", () => {
+  it("skips undiscovered commands and announces each one it starts", () => {
+    const started: string[] = [];
+    const commands: DiscoveredCommands = { ...NONE, lint: 'node -e "process.exit(0)"' };
+    const results = runValidation({
+      root: process.cwd(),
+      commands,
+      onStart: (kind) => started.push(kind),
+    });
+    expect(results).toHaveLength(1);
+    expect(started).toEqual(["lint"]);
+  });
+});
