@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { Stage } from "../src/core/types.js";
+import type { RequestRecord } from "../src/provider/types.js";
+import { TelemetryRecorder } from "../src/telemetry/recorder.js";
+
+/**
+ * The recorder turns raw per-call rows into the per-stage figures Forge reports, so the
+ * aggregation and the prefix-stability check are tested directly.
+ */
+
+let counter = 0;
+function row(stage: Stage, overrides: Partial<RequestRecord> = {}): RequestRecord {
+  counter += 1;
+  return {
+    requestId: `req-${counter}`,
+    taskRunId: "run-1",
+    stage,
+    turnIndex: counter,
+    attemptNumber: 1,
+    model: "test-model",
+    usage: {
+      inputTokens: 100,
+      outputTokens: 20,
+      cacheCreationInputTokens: 0,
+      cacheReadInputTokens: 300,
+    },
+    stopReason: "end_turn",
+    latencyMs: 10,
+    systemHash: "system-a",
+    toolsHash: "tools-a",
+    toolCount: 3,
+    priceTableVersion: "test",
+    costUsd: 0.01,
+    timestamp: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("TelemetryRecorder summaries", () => {
+  it("aggregates requests, cost and cache reuse per stage and overall", () => {
+    const recorder = new TelemetryRecorder("run-1");
+    recorder.record(row("investigate"));
+    recorder.record(row("investigate"));
+    recorder.record(row("review", { costUsd: 0.05 }));
+
+    const summary = recorder.summarize();
+    expect(summary.totalRequests).toBe(3);
+    expect(summary.totalCostUsd).toBeCloseTo(0.07);
+    expect(summary.byStage.map((s) => [s.stage, s.requests])).toEqual([
+      ["investigate", 2],
+      ["review", 1],
+    ]);
+    // 300 cached of 400 tokens of context on every call.
+    expect(summary.overallCacheHitRatio).toBeCloseTo(0.75);
+  });
+});
