@@ -54,3 +54,17 @@ describe("TelemetryRecorder summaries", () => {
     expect(summary.overallCacheHitRatio).toBeCloseTo(0.75);
   });
 });
+
+describe("TelemetryRecorder prefix stability", () => {
+  it("flags a stage whose system prompt changed between calls", () => {
+    const recorder = new TelemetryRecorder("run-1");
+    recorder.record(row("implement", { systemHash: "a" }));
+    recorder.record(row("implement", { systemHash: "b" }));
+    recorder.record(row("review", { systemHash: "c" }));
+
+    const byStage = Object.fromEntries(
+      recorder.summarize().byStage.map((s) => [s.stage, s.prefixStable]),
+    );
+    expect(byStage).toEqual({ implement: false, review: true });
+  });
+});
