@@ -68,3 +68,12 @@ describe("TelemetryRecorder prefix stability", () => {
     expect(byStage).toEqual({ implement: false, review: true });
   });
 });
+
+describe("TelemetryRecorder pricing gaps", () => {
+  it("lists models that recorded no cost as unpriced", () => {
+    const recorder = new TelemetryRecorder("run-1");
+    recorder.record(row("investigate"));
+    recorder.record(row("investigate", { model: "mystery-model", costUsd: 0 }));
+    expect(recorder.summarize().unpricedModels).toEqual(["mystery-model"]);
+  });
+});
