@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Stage } from "../src/core/types.js";
 import type { RequestRecord } from "../src/provider/types.js";
 import { TelemetryRecorder } from "../src/telemetry/recorder.js";
@@ -35,6 +38,11 @@ function row(stage: Stage, overrides: Partial<RequestRecord> = {}): RequestRecor
     ...overrides,
   };
 }
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 describe("TelemetryRecorder summaries", () => {
   it("aggregates requests, cost and cache reuse per stage and overall", () => {
@@ -75,5 +83,21 @@ describe("TelemetryRecorder pricing gaps", () => {
     recorder.record(row("investigate"));
     recorder.record(row("investigate", { model: "mystery-model", costUsd: 0 }));
     expect(recorder.summarize().unpricedModels).toEqual(["mystery-model"]);
+  });
+});
+
+describe("TelemetryRecorder persistence", () => {
+  it("appends one JSON line per call when given a run directory", () => {
+    const dir = mkdtempSync(join(tmpdir(), "forge-recorder-"));
+    dirs.push(dir);
+    const recorder = new TelemetryRecorder("run-1", dir);
+    recorder.record(row("investigate"));
+    recorder.record(row("review"));
+
+    const lines = readFileSync(join(dir, "requests.jsonl"), "utf8").trim().split("\n");
+    expect(lines.map((line) => (JSON.parse(line) as RequestRecord).stage)).toEqual([
+      "investigate",
+      "review",
+    ]);
   });
 });
