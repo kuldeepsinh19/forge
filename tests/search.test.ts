@@ -29,3 +29,10 @@ describe("readFileWindow windowing", () => {
     expect(window?.content.split("\n")).toEqual(["    3  line 3", "    4  line 4"]);
   });
 });
+
+describe("readFileWindow boundaries", () => {
+  it("refuses paths outside the repository and files that do not exist", () => {
+    expect(readFileWindow(root, "../outside.txt")).toBeNull();
+    expect(readFileWindow(root, "missing.txt")).toBeNull();
+  });
+});
