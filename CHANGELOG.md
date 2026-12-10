@@ -10,6 +10,8 @@ major version is 0, the public API may change in a minor release.
 
 ### Added
 
+- **Tests for validation, telemetry and file reads.** The validation runner, the telemetry
+  recorder and `readFileWindow` now have unit tests.
 - **Pull request delivery.** On approval, Forge pushes the branch and opens a pull request
   whose body is assembled from run state: problem statement, root cause with verified
   citations, per-file changes, the validation table, the reviewer's per-criterion verdict,
